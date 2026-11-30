@@ -2002,127 +2002,166 @@ startActivity(intent);
     }
 
     void showDetail(int index) {
-        Game game = games.get(index);
+    Game game = games.get(index);
 
-        ScrollView scroll = new ScrollView(this);
+    // 详情页面整体容器
+    LinearLayout detailContainer = new LinearLayout(this);
+    detailContainer.setOrientation(1);
+    detailContainer.setBackgroundColor(purple);
 
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(1);
-        root.setPadding(24, 30, 24, 30);
-        root.setBackgroundColor(purple);
+    // 可滚动的游戏详情内容
+    ScrollView scroll = new ScrollView(this);
 
-        scroll.addView(root);
+    LinearLayout root = new LinearLayout(this);
+    root.setOrientation(1);
+    root.setPadding(24, 30, 24, 30);
+    root.setBackgroundColor(purple);
 
-        TextView back = label(
-            "‹ 返回游戏列表", 16, 0xFFD5A7FF
-        );
-        root.addView(back);
+    scroll.addView(root);
 
-        back.setOnClickListener(v -> home());
+    TextView back = label(
+        "‹ 返回游戏列表", 16, 0xFFD5A7FF
+    );
+    root.addView(back);
 
-        FrameLayout cover = createCover(
-            gameIcon(game.type),
-            game.coverUrl,
-            -1,
-            dp(210)
-        );
+    back.setOnClickListener(v -> home());
 
-        LinearLayout.LayoutParams coverParams =
-            new LinearLayout.LayoutParams(-1, dp(210));
-        coverParams.topMargin = 20;
-        coverParams.bottomMargin = 18;
-        root.addView(cover, coverParams);
+    FrameLayout cover = createCover(
+        gameIcon(game.type),
+        game.coverUrl,
+        -1,
+        dp(210)
+    );
 
-        TextView title = label(game.name, 26, Color.WHITE);
-        title.setTypeface(null, Typeface.BOLD);
-        title.setGravity(Gravity.CENTER);
-        root.addView(title);
+    LinearLayout.LayoutParams coverParams =
+        new LinearLayout.LayoutParams(-1, dp(210));
+    coverParams.topMargin = 20;
+    coverParams.bottomMargin = 18;
+    root.addView(cover, coverParams);
 
-        TextView type = label(game.type, 15, 0xFFB9AED5);
-        type.setGravity(Gravity.CENTER);
-        root.addView(type);
+    TextView title = label(game.name, 26, Color.WHITE);
+    title.setTypeface(null, Typeface.BOLD);
+    title.setGravity(Gravity.CENTER);
+    root.addView(title);
 
-        TextView price = label(
-            formatGamePrice(game.priceCents),
-            18,
-            game.priceCents > 0 ? 0xFFFFD36A : 0xFF70DDA3
-        );
-        price.setGravity(Gravity.CENTER);
-        root.addView(price);
+    TextView type = label(game.type, 15, 0xFFB9AED5);
+    type.setGravity(Gravity.CENTER);
+    root.addView(type);
 
-        String description = game.description;
+    TextView price = label(
+        formatGamePrice(game.priceCents),
+        18,
+        game.priceCents > 0
+            ? 0xFFFFD36A
+            : 0xFF70DDA3
+    );
+    price.setGravity(Gravity.CENTER);
+    root.addView(price);
 
-        if (description.isEmpty()) {
-            description = "暂无游戏介绍";
-        }
+    String description = game.description;
 
-        String extra = "\n\n版本：" +
-            (game.version.isEmpty() ? "未填写" : game.version);
-
-        if (!game.fileSize.isEmpty()) {
-            extra += "\n文件大小：" + game.fileSize;
-        }
-
-        TextView desc = label(
-            description + extra,
-            16, Color.WHITE
-        );
-
-        LinearLayout.LayoutParams descParams =
-            new LinearLayout.LayoutParams(-1, -2);
-        descParams.topMargin = 30;
-        root.addView(desc, descParams);
-
-        // 收藏按钮
-        TextView favorite = label(
-            "☆ 收藏游戏", 17, Color.WHITE
-        );
-        favorite.setGravity(Gravity.CENTER);
-        favorite.setPadding(20, 16, 20, 16);
-        favorite.setBackground(shape(0xFF49346C));
-        favorite.setTag(false);
-
-        LinearLayout.LayoutParams favoriteParams =
-            new LinearLayout.LayoutParams(-1, -2);
-        favoriteParams.topMargin = 30;
-        root.addView(favorite, favoriteParams);
-
-        favorite.setOnClickListener(v -> {
-            toggleFavorite(game, favorite);
-        });
-
-        loadFavoriteState(game, favorite);
-
-                currentDetailGame = game;
-        purchaseStatusError = false;
-
-        gameActionButton = label(
-            game.priceCents <= 0
-                ? "立即下载"
-                : "正在检查购买状态...",
-            18,
-            Color.WHITE
-        );
-
-        gameActionButton.setGravity(Gravity.CENTER);
-        gameActionButton.setPadding(20, 16, 20, 16);
-        gameActionButton.setBackground(shape(0xFF7545B5));
-
-        LinearLayout.LayoutParams bp =
-            new LinearLayout.LayoutParams(-1, -2);
-        bp.topMargin = 18;
-        root.addView(gameActionButton, bp);
-
-        gameActionButton.setOnClickListener(v -> {
-            handleGameAction(game);
-        });
-
-        if (game.priceCents > 0) {
-            checkGamePurchaseStatus(game);
-        }
-
-        showPageWithBottomNav(scroll, 0);
+    if (description.isEmpty()) {
+        description = "暂无游戏介绍";
     }
+
+    String extra = "\n\n版本：" +
+        (game.version.isEmpty() ? "未填写" : game.version);
+
+    if (!game.fileSize.isEmpty()) {
+        extra += "\n文件大小：" + game.fileSize;
+    }
+
+    TextView desc = label(
+        description + extra,
+        16,
+        Color.WHITE
+    );
+
+    LinearLayout.LayoutParams descParams =
+        new LinearLayout.LayoutParams(-1, -2);
+    descParams.topMargin = 30;
+    root.addView(desc, descParams);
+
+    // 收藏按钮
+    TextView favorite = label(
+        "☆ 收藏游戏", 17, Color.WHITE
+    );
+    favorite.setGravity(Gravity.CENTER);
+    favorite.setPadding(20, 16, 20, 16);
+    favorite.setBackground(shape(0xFF49346C));
+    favorite.setTag(false);
+
+    LinearLayout.LayoutParams favoriteParams =
+        new LinearLayout.LayoutParams(-1, -2);
+    favoriteParams.topMargin = 30;
+    root.addView(favorite, favoriteParams);
+
+    favorite.setOnClickListener(v -> {
+        toggleFavorite(game, favorite);
+    });
+
+    loadFavoriteState(game, favorite);
+
+    // 保留当前游戏及购买状态检查
+    currentDetailGame = game;
+    purchaseStatusError = false;
+
+    // 购买 / 下载按钮
+    gameActionButton = label(
+        game.priceCents <= 0
+            ? "立即下载"
+            : "正在检查购买状态...",
+        18,
+        Color.WHITE
+    );
+
+    gameActionButton.setGravity(Gravity.CENTER);
+    gameActionButton.setPadding(20, 16, 20, 16);
+    gameActionButton.setBackground(shape(0xFF7545B5));
+
+    gameActionButton.setOnClickListener(v -> {
+        handleGameAction(game);
+    });
+
+    // 详情内容占据剩余空间，可以上下滚动
+    detailContainer.addView(
+        scroll,
+        new LinearLayout.LayoutParams(
+            -1,
+            0,
+            1
+        )
+    );
+
+    // 固定在底部导航上方的操作栏
+    LinearLayout actionBar = new LinearLayout(this);
+    actionBar.setOrientation(1);
+    actionBar.setPadding(
+        dp(16),
+        dp(10),
+        dp(16),
+        dp(10)
+    );
+    actionBar.setBackgroundColor(0xFF211A32);
+
+    actionBar.addView(
+        gameActionButton,
+        new LinearLayout.LayoutParams(-1, -2)
+    );
+
+    detailContainer.addView(
+        actionBar,
+        new LinearLayout.LayoutParams(-1, -2)
+    );
+
+    // 保留付费游戏购买状态检查
+    if (game.priceCents > 0) {
+        checkGamePurchaseStatus(game);
+    }
+
+    // 保留原来的底部导航
+    showPageWithBottomNav(detailContainer, 0);
+}
 
     @Override
 protected void onActivityResult(
