@@ -1364,8 +1364,8 @@ announcementButton.setOnClickListener(v ->
             FrameLayout cover = createCover(
                 gameIcon(game.type),
                 game.coverUrl,
-                dp(82),
-                dp(82)
+                dp(48),
+                dp(48)
             );
 
             card.addView(cover);
