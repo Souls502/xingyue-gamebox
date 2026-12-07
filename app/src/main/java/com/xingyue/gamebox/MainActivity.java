@@ -1234,6 +1234,34 @@ announcementButton.setOnClickListener(v ->
     showLatestAnnouncementFromServer()
 );
 
+// 首页公告下方增加推广赚钱入口，尺寸和公告按钮保持一致
+LinearLayout referralEntryRow = new LinearLayout(this);
+referralEntryRow.setOrientation(LinearLayout.HORIZONTAL);
+referralEntryRow.setGravity(Gravity.RIGHT);
+
+LinearLayout.LayoutParams referralRowParams =
+    new LinearLayout.LayoutParams(-1, -2);
+referralRowParams.bottomMargin = dp(12);
+root.addView(referralEntryRow, referralRowParams);
+
+TextView referralButton = label(
+    "💰 推广赚钱", 14, Color.WHITE
+);
+referralButton.setGravity(Gravity.CENTER);
+referralButton.setPadding(
+    dp(13), dp(8), dp(13), dp(8)
+);
+referralButton.setBackground(
+    shape(0xFF49346C)
+);
+referralEntryRow.addView(referralButton);
+
+referralButton.setOnClickListener(v ->
+    ReferralCenterPage.open(
+        MainActivity.this, userAuth, () -> home()
+    )
+);
+
         categoryBar = new LinearLayout(this);
         categoryBar.setOrientation(0);
 
