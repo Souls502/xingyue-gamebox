@@ -1935,23 +1935,56 @@ announcementButton.setOnClickListener(v ->
         description = "暂无游戏介绍";
     }
 
-    String extra = "\n\n版本：" +
+    // 软件介绍标题
+    TextView descriptionTitle = label(
+        "软件介绍：", 16, 0xFFD5A7FF
+    );
+    descriptionTitle.setTypeface(null, Typeface.BOLD);
+
+    LinearLayout.LayoutParams descriptionTitleParams =
+        new LinearLayout.LayoutParams(-1, -2);
+    descriptionTitleParams.topMargin = dp(12);
+    root.addView(descriptionTitle, descriptionTitleParams);
+
+    // 宽版介绍内容框
+    LinearLayout descriptionCard = new LinearLayout(this);
+    descriptionCard.setOrientation(LinearLayout.VERTICAL);
+    descriptionCard.setPadding(
+        dp(16), dp(14), dp(16), dp(14)
+    );
+    descriptionCard.setBackground(shape(0xFF302642));
+
+    LinearLayout.LayoutParams descriptionCardParams =
+        new LinearLayout.LayoutParams(-1, -2);
+    descriptionCardParams.topMargin = dp(10);
+
+    TextView desc = label(
+        description,
+        15,
+        Color.WHITE
+    );
+    desc.setLineSpacing(dp(4), 1.0f);
+    descriptionCard.addView(desc);
+
+    // 版本和文件大小继续保留在介绍框底部
+    String extra = "版本：" +
         (game.version.isEmpty() ? "未填写" : game.version);
 
     if (!game.fileSize.isEmpty()) {
-        extra += "\n文件大小：" + game.fileSize;
+        extra += "    文件大小：" + game.fileSize;
     }
 
-    TextView desc = label(
-        description + extra,
-        16,
-        Color.WHITE
+    TextView meta = label(
+        extra,
+        12,
+        0xFFB9AED5
     );
-
-    LinearLayout.LayoutParams descParams =
+    LinearLayout.LayoutParams metaParams =
         new LinearLayout.LayoutParams(-1, -2);
-    descParams.topMargin = 30;
-    root.addView(desc, descParams);
+    metaParams.topMargin = dp(12);
+    descriptionCard.addView(meta, metaParams);
+
+    root.addView(descriptionCard, descriptionCardParams);
 
     // 收藏按钮
     TextView favorite = label(
