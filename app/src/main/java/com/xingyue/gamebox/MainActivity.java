@@ -2026,37 +2026,55 @@ startActivity(intent);
 
     back.setOnClickListener(v -> home());
 
+    // 详情页顶部沿用游戏列表的封面尺寸与左右排版
+    LinearLayout header = new LinearLayout(this);
+    header.setOrientation(LinearLayout.HORIZONTAL);
+    header.setGravity(Gravity.CENTER_VERTICAL);
+
+    LinearLayout.LayoutParams headerParams =
+        new LinearLayout.LayoutParams(-1, -2);
+    headerParams.topMargin = dp(20);
+    headerParams.bottomMargin = dp(18);
+
     FrameLayout cover = createCover(
         gameIcon(game.type),
         game.coverUrl,
-        -1,
-        dp(210)
+        dp(48),
+        dp(48)
+    );
+    header.addView(cover);
+
+    LinearLayout info = new LinearLayout(this);
+    info.setOrientation(LinearLayout.VERTICAL);
+    info.setPadding(dp(15), 0, 0, 0);
+    header.addView(
+        info,
+        new LinearLayout.LayoutParams(0, -2, 1)
     );
 
-    LinearLayout.LayoutParams coverParams =
-        new LinearLayout.LayoutParams(-1, dp(210));
-    coverParams.topMargin = 20;
-    coverParams.bottomMargin = 18;
-    root.addView(cover, coverParams);
-
-    TextView title = label(game.name, 26, Color.WHITE);
+    TextView title = label(game.name, 17, Color.WHITE);
     title.setTypeface(null, Typeface.BOLD);
-    title.setGravity(Gravity.CENTER);
-    root.addView(title);
+    info.addView(title);
 
-    TextView type = label(game.type, 15, 0xFFB9AED5);
-    type.setGravity(Gravity.CENTER);
-    root.addView(type);
+    TextView type = label(game.type, 13, 0xFFB9AED5);
+    LinearLayout.LayoutParams typeParams =
+        new LinearLayout.LayoutParams(-1, -2);
+    typeParams.topMargin = dp(5);
+    info.addView(type, typeParams);
 
     TextView price = label(
         formatGamePrice(game.priceCents),
-        18,
+        14,
         game.priceCents > 0
             ? 0xFFFFD36A
             : 0xFF70DDA3
     );
-    price.setGravity(Gravity.CENTER);
-    root.addView(price);
+    LinearLayout.LayoutParams priceParams =
+        new LinearLayout.LayoutParams(-1, -2);
+    priceParams.topMargin = dp(5);
+    info.addView(price, priceParams);
+
+    root.addView(header, headerParams);
 
     String description = game.description;
 
