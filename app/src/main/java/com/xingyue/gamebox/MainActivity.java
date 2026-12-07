@@ -76,6 +76,10 @@ Game currentDetailGame;
                     distance > dp(90) &&
                     !loading) {
 
+                    if (!requireLoginForFeature()) {
+                        return super.onTouchEvent(event);
+                    }
+
                     refreshingByGesture = true;
                     loadGames();
                 }
@@ -161,6 +165,24 @@ Game currentDetailGame;
         }
     }
 
+    // 未登录时统一拦截功能操作
+    boolean requireLoginForFeature() {
+        if (userAuth != null && userAuth.isLoggedIn()) {
+            return true;
+        }
+
+        new AlertDialog.Builder(this)
+            .setTitle("需要注册登录")
+            .setMessage("请先注册登录再使用本APP。")
+            .setPositiveButton("注册/登录", (dialog, which) -> {
+                showUserCenter();
+            })
+            .setNegativeButton("取消", null)
+            .show();
+
+        return false;
+    }
+
     // 全局固定底部导航
     public void showPageWithBottomNav(View content, int selectedTab) {
         LinearLayout container = new LinearLayout(this);
@@ -201,6 +223,8 @@ Game currentDetailGame;
             nav.addView(item, itemParams);
 
             item.setOnClickListener(v -> {
+                if (!requireLoginForFeature()) return;
+
                 if (tab == 0) {
                     home();
                 } else if (tab == 1) {
@@ -272,6 +296,7 @@ Game currentDetailGame;
             root.addView(item, itemParams);
 
             item.setOnClickListener(v -> {
+                if (!requireLoginForFeature()) return;
                 category = c;
                 home();
                 updateCategories();
@@ -1197,6 +1222,18 @@ void showAnnouncementDetail(
         search.setTextColor(Color.WHITE);
         search.setPadding(18, 10, 18, 10);
         search.setBackground(shape(0xFF302546));
+        search.setFocusable(false);
+        search.setFocusableInTouchMode(false);
+        search.setOnClickListener(v -> {
+            if (requireLoginForFeature()) {
+                search.setFocusable(true);
+                search.setFocusableInTouchMode(true);
+                search.requestFocus();
+                ((android.view.inputmethod.InputMethodManager)
+                    getSystemService(INPUT_METHOD_SERVICE))
+                    .showSoftInput(search, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
+            }
+        });
         root.addView(search);
 
         LinearLayout headingRow = new LinearLayout(this);
@@ -1230,11 +1267,12 @@ announcementButton.setBackground(
 
 headingRow.addView(announcementButton);
 
-announcementButton.setOnClickListener(v ->
-    showLatestAnnouncementFromServer()
-);
+announcementButton.setOnClickListener(v -> {
+    if (!requireLoginForFeature()) return;
+    showLatestAnnouncementFromServer();
+});
 
-// 推广赚钱与公告并排显示，避免额外占用一行高度
+// 推广赚钱入口与公告并排显示
 TextView referralButton = label(
     "💰 推广赚钱", 14, Color.WHITE
 );
@@ -1250,11 +1288,12 @@ LinearLayout.LayoutParams referralButtonParams =
 referralButtonParams.leftMargin = dp(8);
 headingRow.addView(referralButton, referralButtonParams);
 
-referralButton.setOnClickListener(v ->
+referralButton.setOnClickListener(v -> {
+    if (!requireLoginForFeature()) return;
     ReferralCenterPage.open(
         MainActivity.this, userAuth, () -> home()
-    )
-);
+    );
+});
 
         categoryBar = new LinearLayout(this);
         categoryBar.setOrientation(0);
@@ -1328,6 +1367,7 @@ referralButton.setOnClickListener(v ->
             categoryBar.addView(btn, p);
 
             btn.setOnClickListener(v -> {
+                if (!requireLoginForFeature()) return;
                 category = c;
                 updateCategories();
                 render();
@@ -1426,6 +1466,7 @@ referralButton.setOnClickListener(v ->
             final int gameIndex = i;
 
             card.setOnClickListener(v -> {
+                if (!requireLoginForFeature()) return;
                 showDetail(gameIndex);
             });
         }
@@ -1538,6 +1579,8 @@ referralButton.setOnClickListener(v ->
 
     // 添加或取消收藏
     void toggleFavorite(Game game, TextView button) {
+        if (!requireLoginForFeature()) return;
+
         if (!userAuth.isLoggedIn()) {
             new AlertDialog.Builder(this)
                 .setTitle("需要登录")
@@ -1957,23 +2000,56 @@ referralButton.setOnClickListener(v ->
         description = "暂无游戏介绍";
     }
 
-    String extra = "\n\n版本：" +
+    // 软件介绍标题
+    TextView descriptionTitle = label(
+        "软件介绍：", 16, 0xFFD5A7FF
+    );
+    descriptionTitle.setTypeface(null, Typeface.BOLD);
+
+    LinearLayout.LayoutParams descriptionTitleParams =
+        new LinearLayout.LayoutParams(-1, -2);
+    descriptionTitleParams.topMargin = dp(12);
+    root.addView(descriptionTitle, descriptionTitleParams);
+
+    // 宽版介绍内容框
+    LinearLayout descriptionCard = new LinearLayout(this);
+    descriptionCard.setOrientation(LinearLayout.VERTICAL);
+    descriptionCard.setPadding(
+        dp(16), dp(14), dp(16), dp(14)
+    );
+    descriptionCard.setBackground(shape(0xFF302642));
+
+    LinearLayout.LayoutParams descriptionCardParams =
+        new LinearLayout.LayoutParams(-1, -2);
+    descriptionCardParams.topMargin = dp(10);
+
+    TextView desc = label(
+        description,
+        15,
+        Color.WHITE
+    );
+    desc.setLineSpacing(dp(4), 1.0f);
+    descriptionCard.addView(desc);
+
+    // 版本和文件大小继续保留在介绍框底部
+    String extra = "版本：" +
         (game.version.isEmpty() ? "未填写" : game.version);
 
     if (!game.fileSize.isEmpty()) {
-        extra += "\n文件大小：" + game.fileSize;
+        extra += "    文件大小：" + game.fileSize;
     }
 
-    TextView desc = label(
-        description + extra,
-        16,
-        Color.WHITE
+    TextView meta = label(
+        extra,
+        12,
+        0xFFB9AED5
     );
-
-    LinearLayout.LayoutParams descParams =
+    LinearLayout.LayoutParams metaParams =
         new LinearLayout.LayoutParams(-1, -2);
-    descParams.topMargin = 30;
-    root.addView(desc, descParams);
+    metaParams.topMargin = dp(12);
+    descriptionCard.addView(meta, metaParams);
+
+    root.addView(descriptionCard, descriptionCardParams);
 
     // 收藏按钮
     TextView favorite = label(
@@ -1990,6 +2066,7 @@ referralButton.setOnClickListener(v ->
     root.addView(favorite, favoriteParams);
 
     favorite.setOnClickListener(v -> {
+        if (!requireLoginForFeature()) return;
         toggleFavorite(game, favorite);
     });
 
@@ -2013,6 +2090,7 @@ referralButton.setOnClickListener(v ->
     gameActionButton.setBackground(shape(0xFF7545B5));
 
     gameActionButton.setOnClickListener(v -> {
+        if (!requireLoginForFeature()) return;
         handleGameAction(game);
     });
 
