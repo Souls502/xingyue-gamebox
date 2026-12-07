@@ -76,6 +76,10 @@ Game currentDetailGame;
                     distance > dp(90) &&
                     !loading) {
 
+                    if (!requireLoginForFeature()) {
+                        return super.onTouchEvent(event);
+                    }
+
                     refreshingByGesture = true;
                     loadGames();
                 }
