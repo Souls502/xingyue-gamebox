@@ -742,12 +742,12 @@ Game currentDetailGame;
         );
     }
 
-    // 格式化游戏价格
+    // 格式化游戏积分价格
     String formatGamePrice(int priceCents) {
         if (priceCents <= 0) return "免费";
-        return "¥" + String.format(
+        return String.format(
             java.util.Locale.US, "%.2f", priceCents / 100.0
-        );
+        ) + " 积分";
     }
 
     // 在线加载封面图片
@@ -1777,7 +1777,14 @@ announcementButton.setOnClickListener(v ->
                     new AlertDialog.Builder(this)
                         .setTitle("兑换未成功")
                         .setMessage(finalError)
-                        .setPositiveButton("知道了", null)
+                        .setNegativeButton("知道了", null)
+                        .setPositiveButton("充值积分", (dialog, which) -> {
+                            PointsCenterPage.open(
+                                this,
+                                userAuth,
+                                () -> showUserCenter()
+                            );
+                        })
                         .show();
                 }
             });
