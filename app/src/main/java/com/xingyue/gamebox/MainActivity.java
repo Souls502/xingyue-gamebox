@@ -52,8 +52,6 @@ public class MainActivity extends Activity {
     TextView gameActionButton;
 Game currentDetailGame;
 
-    boolean waitingForPaymentReturn = false;
-
     boolean purchaseStatusError = false;
 
     final String API_BASE = "https://4.wc3.tech";
@@ -1840,20 +1838,6 @@ announcementButton.setOnClickListener(v ->
             Toast.makeText(
                 this, "无法打开下载链接", Toast.LENGTH_SHORT
             ).show();
-        }
-    }
-
-        @Override
-    protected void onResume() {
-        super.onResume();
-
-        if (waitingForPaymentReturn) {
-            waitingForPaymentReturn = false;
-
-            if (currentDetailGame != null &&
-                currentDetailGame.priceCents > 0) {
-                checkGamePurchaseStatus(currentDetailGame);
-            }
         }
     }
 
