@@ -1295,6 +1295,32 @@ referralButton.setOnClickListener(v -> {
     );
 });
 
+// 首页输入邀请码入口，尺寸与公告按钮一致
+LinearLayout bindInviteRow = new LinearLayout(this);
+bindInviteRow.setOrientation(LinearLayout.HORIZONTAL);
+bindInviteRow.setGravity(Gravity.START);
+LinearLayout.LayoutParams bindInviteRowParams =
+    new LinearLayout.LayoutParams(-1, -2);
+bindInviteRowParams.topMargin = dp(8);
+root.addView(bindInviteRow, bindInviteRowParams);
+
+TextView bindInviteButton = label(
+    "🎟 输入邀请码", 14, Color.WHITE
+);
+bindInviteButton.setGravity(Gravity.CENTER);
+bindInviteButton.setPadding(
+    dp(13), dp(8), dp(13), dp(8)
+);
+bindInviteButton.setBackground(shape(0xFF49346C));
+bindInviteRow.addView(bindInviteButton);
+
+bindInviteButton.setOnClickListener(v -> {
+    if (!requireLoginForFeature()) return;
+    ReferralCenterPage.openBindInviteFromHome(
+        MainActivity.this, userAuth
+    );
+});
+
         categoryBar = new LinearLayout(this);
         categoryBar.setOrientation(0);
 
