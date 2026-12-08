@@ -1236,17 +1236,7 @@ void showAnnouncementDetail(
         });
         root.addView(search);
 
-        // 游戏分类标题
-        TextView heading = label("游戏分类", 21, Color.WHITE);
-        heading.setTypeface(null, Typeface.BOLD);
-
-        LinearLayout.LayoutParams headingParams =
-            new LinearLayout.LayoutParams(-1, -2);
-        headingParams.topMargin = dp(25);
-        headingParams.bottomMargin = dp(12);
-        root.addView(heading, headingParams);
-
-        // 首页三个快捷入口：等宽、等高、同一排
+        // 首页三个快捷入口：紧凑排列，等宽、等高
         LinearLayout shortcutRow = new LinearLayout(this);
         shortcutRow.setOrientation(LinearLayout.HORIZONTAL);
         shortcutRow.setGravity(Gravity.CENTER_VERTICAL);
@@ -1254,36 +1244,49 @@ void showAnnouncementDetail(
         TextView announcementButton = label("📢 公告", 14, Color.WHITE);
         announcementButton.setGravity(Gravity.CENTER);
         announcementButton.setSingleLine(true);
-        announcementButton.setPadding(dp(4), dp(10), dp(4), dp(10));
+        announcementButton.setPadding(dp(3), dp(6), dp(3), dp(6));
         announcementButton.setBackground(shape(0xFF49346C));
 
         TextView referralButton = label("💰 推广赚钱", 14, Color.WHITE);
         referralButton.setGravity(Gravity.CENTER);
         referralButton.setSingleLine(true);
-        referralButton.setPadding(dp(4), dp(10), dp(4), dp(10));
+        referralButton.setPadding(dp(3), dp(6), dp(3), dp(6));
         referralButton.setBackground(shape(0xFF49346C));
 
         TextView bindInviteButton = label("🎟 输入邀请码", 14, Color.WHITE);
         bindInviteButton.setGravity(Gravity.CENTER);
         bindInviteButton.setSingleLine(true);
-        bindInviteButton.setPadding(dp(4), dp(10), dp(4), dp(10));
+        bindInviteButton.setPadding(dp(3), dp(6), dp(3), dp(6));
         bindInviteButton.setBackground(shape(0xFF49346C));
 
         LinearLayout.LayoutParams shortcutParams =
-            new LinearLayout.LayoutParams(0, dp(42), 1);
+            new LinearLayout.LayoutParams(0, dp(36), 1);
         shortcutRow.addView(announcementButton, shortcutParams);
 
         LinearLayout.LayoutParams referralParams =
-            new LinearLayout.LayoutParams(0, dp(42), 1);
-        referralParams.leftMargin = dp(8);
+            new LinearLayout.LayoutParams(0, dp(36), 1);
+        referralParams.leftMargin = dp(6);
         shortcutRow.addView(referralButton, referralParams);
 
         LinearLayout.LayoutParams inviteParams =
-            new LinearLayout.LayoutParams(0, dp(42), 1);
-        inviteParams.leftMargin = dp(8);
+            new LinearLayout.LayoutParams(0, dp(36), 1);
+        inviteParams.leftMargin = dp(6);
         shortcutRow.addView(bindInviteButton, inviteParams);
 
-        root.addView(shortcutRow);
+        LinearLayout.LayoutParams shortcutRowParams =
+            new LinearLayout.LayoutParams(-1, -2);
+        shortcutRowParams.bottomMargin = dp(10);
+        root.addView(shortcutRow, shortcutRowParams);
+
+        // 游戏分类标题保持在快捷入口下方、游戏分类列表上方
+        TextView heading = label("游戏分类", 21, Color.WHITE);
+        heading.setTypeface(null, Typeface.BOLD);
+
+        LinearLayout.LayoutParams headingParams =
+            new LinearLayout.LayoutParams(-1, -2);
+        headingParams.topMargin = dp(4);
+        headingParams.bottomMargin = dp(6);
+        root.addView(heading, headingParams);
 
         announcementButton.setOnClickListener(v -> {
             if (!requireLoginForFeature()) return;
