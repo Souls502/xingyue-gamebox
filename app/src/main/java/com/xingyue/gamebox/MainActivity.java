@@ -1272,7 +1272,11 @@ announcementButton.setOnClickListener(v -> {
     showLatestAnnouncementFromServer();
 });
 
-// 推广赚钱入口与公告并排显示
+// 推广赚钱与输入邀请码放在右侧纵向排列，避免额外占用整行
+LinearLayout referralStack = new LinearLayout(this);
+referralStack.setOrientation(LinearLayout.VERTICAL);
+referralStack.setGravity(Gravity.CENTER_HORIZONTAL);
+
 TextView referralButton = label(
     "💰 推广赚钱", 14, Color.WHITE
 );
@@ -1280,13 +1284,29 @@ referralButton.setGravity(Gravity.CENTER);
 referralButton.setPadding(
     dp(13), dp(8), dp(13), dp(8)
 );
-referralButton.setBackground(
-    shape(0xFF49346C)
+referralButton.setBackground(shape(0xFF49346C));
+referralStack.addView(
+    referralButton,
+    new LinearLayout.LayoutParams(-1, -2)
 );
-LinearLayout.LayoutParams referralButtonParams =
+
+TextView bindInviteButton = label(
+    "🎟 输入邀请码", 12, Color.WHITE
+);
+bindInviteButton.setGravity(Gravity.CENTER);
+bindInviteButton.setPadding(
+    dp(10), dp(4), dp(10), dp(4)
+);
+bindInviteButton.setBackground(shape(0xFF49346C));
+LinearLayout.LayoutParams bindInviteButtonParams =
+    new LinearLayout.LayoutParams(-1, -2);
+bindInviteButtonParams.topMargin = dp(4);
+referralStack.addView(bindInviteButton, bindInviteButtonParams);
+
+LinearLayout.LayoutParams referralStackParams =
     new LinearLayout.LayoutParams(-2, -2);
-referralButtonParams.leftMargin = dp(8);
-headingRow.addView(referralButton, referralButtonParams);
+referralStackParams.leftMargin = dp(8);
+headingRow.addView(referralStack, referralStackParams);
 
 referralButton.setOnClickListener(v -> {
     if (!requireLoginForFeature()) return;
@@ -1294,25 +1314,6 @@ referralButton.setOnClickListener(v -> {
         MainActivity.this, userAuth, () -> home()
     );
 });
-
-// 首页输入邀请码入口，尺寸与公告按钮一致
-LinearLayout bindInviteRow = new LinearLayout(this);
-bindInviteRow.setOrientation(LinearLayout.HORIZONTAL);
-bindInviteRow.setGravity(Gravity.START);
-LinearLayout.LayoutParams bindInviteRowParams =
-    new LinearLayout.LayoutParams(-1, -2);
-bindInviteRowParams.topMargin = dp(8);
-root.addView(bindInviteRow, bindInviteRowParams);
-
-TextView bindInviteButton = label(
-    "🎟 输入邀请码", 14, Color.WHITE
-);
-bindInviteButton.setGravity(Gravity.CENTER);
-bindInviteButton.setPadding(
-    dp(13), dp(8), dp(13), dp(8)
-);
-bindInviteButton.setBackground(shape(0xFF49346C));
-bindInviteRow.addView(bindInviteButton);
 
 bindInviteButton.setOnClickListener(v -> {
     if (!requireLoginForFeature()) return;
