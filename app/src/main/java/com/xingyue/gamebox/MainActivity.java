@@ -1236,41 +1236,73 @@ void showAnnouncementDetail(
         });
         root.addView(search);
 
-        LinearLayout headingRow = new LinearLayout(this);
-headingRow.setOrientation(LinearLayout.HORIZONTAL);
-headingRow.setGravity(Gravity.CENTER_VERTICAL);
+        // 游戏分类标题
+        TextView heading = label("游戏分类", 21, Color.WHITE);
+        heading.setTypeface(null, Typeface.BOLD);
 
-LinearLayout.LayoutParams hp =
-    new LinearLayout.LayoutParams(-1, -2);
-hp.topMargin = 25;
-hp.bottomMargin = 12;
-root.addView(headingRow, hp);
+        LinearLayout.LayoutParams headingParams =
+            new LinearLayout.LayoutParams(-1, -2);
+        headingParams.topMargin = dp(25);
+        headingParams.bottomMargin = dp(12);
+        root.addView(heading, headingParams);
 
-TextView heading = label("游戏分类", 21, Color.WHITE);
-heading.setTypeface(null, Typeface.BOLD);
+        // 首页三个快捷入口：等宽、等高、同一排
+        LinearLayout shortcutRow = new LinearLayout(this);
+        shortcutRow.setOrientation(LinearLayout.HORIZONTAL);
+        shortcutRow.setGravity(Gravity.CENTER_VERTICAL);
 
-headingRow.addView(
-    heading,
-    new LinearLayout.LayoutParams(0, -2, 1)
-);
+        TextView announcementButton = label("📢 公告", 14, Color.WHITE);
+        announcementButton.setGravity(Gravity.CENTER);
+        announcementButton.setSingleLine(true);
+        announcementButton.setPadding(dp(4), dp(10), dp(4), dp(10));
+        announcementButton.setBackground(shape(0xFF49346C));
 
-TextView announcementButton = label(
-    "📢 公告", 14, Color.WHITE
-);
-announcementButton.setGravity(Gravity.CENTER);
-announcementButton.setPadding(
-    dp(13), dp(8), dp(13), dp(8)
-);
-announcementButton.setBackground(
-    shape(0xFF49346C)
-);
+        TextView referralButton = label("💰 推广赚钱", 14, Color.WHITE);
+        referralButton.setGravity(Gravity.CENTER);
+        referralButton.setSingleLine(true);
+        referralButton.setPadding(dp(4), dp(10), dp(4), dp(10));
+        referralButton.setBackground(shape(0xFF49346C));
 
-headingRow.addView(announcementButton);
+        TextView bindInviteButton = label("🎟 输入邀请码", 14, Color.WHITE);
+        bindInviteButton.setGravity(Gravity.CENTER);
+        bindInviteButton.setSingleLine(true);
+        bindInviteButton.setPadding(dp(4), dp(10), dp(4), dp(10));
+        bindInviteButton.setBackground(shape(0xFF49346C));
 
-announcementButton.setOnClickListener(v -> {
-    if (!requireLoginForFeature()) return;
-    showLatestAnnouncementFromServer();
-});
+        LinearLayout.LayoutParams shortcutParams =
+            new LinearLayout.LayoutParams(0, dp(42), 1);
+        shortcutRow.addView(announcementButton, shortcutParams);
+
+        LinearLayout.LayoutParams referralParams =
+            new LinearLayout.LayoutParams(0, dp(42), 1);
+        referralParams.leftMargin = dp(8);
+        shortcutRow.addView(referralButton, referralParams);
+
+        LinearLayout.LayoutParams inviteParams =
+            new LinearLayout.LayoutParams(0, dp(42), 1);
+        inviteParams.leftMargin = dp(8);
+        shortcutRow.addView(bindInviteButton, inviteParams);
+
+        root.addView(shortcutRow);
+
+        announcementButton.setOnClickListener(v -> {
+            if (!requireLoginForFeature()) return;
+            showLatestAnnouncementFromServer();
+        });
+
+        referralButton.setOnClickListener(v -> {
+            if (!requireLoginForFeature()) return;
+            ReferralCenterPage.open(
+                MainActivity.this, userAuth, () -> home()
+            );
+        });
+
+        bindInviteButton.setOnClickListener(v -> {
+            if (!requireLoginForFeature()) return;
+            ReferralCenterPage.openBindInviteFromHome(
+                MainActivity.this, userAuth
+            );
+        });
 
         categoryBar = new LinearLayout(this);
         categoryBar.setOrientation(0);
