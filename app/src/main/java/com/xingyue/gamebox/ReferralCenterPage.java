@@ -44,6 +44,7 @@ public class ReferralCenterPage {
     private TextView summaryView;
     private TextView qrView;
     private String qrImageKey = "";
+    private boolean homeBindDialog = false;
 
     private ReferralCenterPage(Activity activity, UserAuth auth, Runnable onBack) {
         this.activity = activity;
@@ -54,6 +55,14 @@ public class ReferralCenterPage {
     public static void open(Activity activity, UserAuth auth, Runnable onBack) {
         activePage = new ReferralCenterPage(activity, auth, onBack);
         activePage.show();
+    }
+
+    // 从首页直接打开邀请码绑定弹窗，绑定后留在首页
+    public static void openBindInviteFromHome(Activity activity, UserAuth auth) {
+        ReferralCenterPage page =
+            new ReferralCenterPage(activity, auth, () -> {});
+        page.homeBindDialog = true;
+        page.showBindInviteDialog();
     }
 
     public static void onQrPicked(Activity activity, Uri uri) {
@@ -112,7 +121,7 @@ public class ReferralCenterPage {
         summaryP.topMargin = dp(18);
         content.addView(summaryView, summaryP);
 
-        Button share = button("分享我的邀请码");
+        Button share = button("分享我的邀请码和推广链接赚钱");
         share.setOnClickListener(v -> shareInvite());
         
         Button bindInvite = button("输入邀请码");
@@ -306,7 +315,9 @@ private void submitInviteBinding(String code) {
                     "message",
                     "邀请人绑定成功"
                 ));
-                show();
+                if (!homeBindDialog) {
+                    show();
+                }
             });
         } catch (Exception e) {
             activity.runOnUiThread(() ->
