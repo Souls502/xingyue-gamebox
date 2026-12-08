@@ -123,9 +123,6 @@ public class ReferralCenterPage {
 
         Button share = button("分享我的邀请码和推广链接赚钱");
         share.setOnClickListener(v -> shareInvite());
-        
-        Button bindInvite = button("输入邀请码");
-bindInvite.setOnClickListener(v -> showBindInviteDialog());
 
         TextView qrTitle = text("微信提现收款码", 18, WHITE);
         qrTitle.setTypeface(null, Typeface.BOLD);
