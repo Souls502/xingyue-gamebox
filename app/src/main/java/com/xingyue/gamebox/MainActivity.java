@@ -1278,16 +1278,6 @@ void showAnnouncementDetail(
         shortcutRowParams.bottomMargin = dp(10);
         root.addView(shortcutRow, shortcutRowParams);
 
-        // 游戏分类标题保持在快捷入口下方、游戏分类列表上方
-        TextView heading = label("游戏分类", 21, Color.WHITE);
-        heading.setTypeface(null, Typeface.BOLD);
-
-        LinearLayout.LayoutParams headingParams =
-            new LinearLayout.LayoutParams(-1, -2);
-        headingParams.topMargin = dp(4);
-        headingParams.bottomMargin = dp(6);
-        root.addView(heading, headingParams);
-
         announcementButton.setOnClickListener(v -> {
             if (!requireLoginForFeature()) return;
             showLatestAnnouncementFromServer();
@@ -1307,14 +1297,7 @@ void showAnnouncementDetail(
             );
         });
 
-        categoryBar = new LinearLayout(this);
-        categoryBar.setOrientation(0);
-
-        HorizontalScrollView hs = new HorizontalScrollView(this);
-        hs.setHorizontalScrollBarEnabled(false);
-        hs.addView(categoryBar);
-        root.addView(hs);
-
+        categoryBar = null; // 首页不显示分类标题和分类筛选栏
         TextView gamesTitle = label("热门游戏", 21, Color.WHITE);
         gamesTitle.setTypeface(null, Typeface.BOLD);
 
