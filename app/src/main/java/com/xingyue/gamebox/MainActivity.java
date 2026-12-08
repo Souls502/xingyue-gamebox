@@ -1236,91 +1236,77 @@ void showAnnouncementDetail(
         });
         root.addView(search);
 
+        // 三个首页入口统一横向排列，减少顶部占用高度
         LinearLayout headingRow = new LinearLayout(this);
-headingRow.setOrientation(LinearLayout.HORIZONTAL);
-headingRow.setGravity(Gravity.CENTER_VERTICAL);
+        headingRow.setOrientation(LinearLayout.HORIZONTAL);
+        headingRow.setGravity(Gravity.CENTER_VERTICAL);
 
-LinearLayout.LayoutParams hp =
-    new LinearLayout.LayoutParams(-1, -2);
-hp.topMargin = 25;
-hp.bottomMargin = 12;
-root.addView(headingRow, hp);
+        LinearLayout.LayoutParams hp =
+            new LinearLayout.LayoutParams(-1, -2);
+        hp.topMargin = dp(12);
+        hp.bottomMargin = dp(8);
+        root.addView(headingRow, hp);
 
-TextView heading = label("游戏分类", 21, Color.WHITE);
-heading.setTypeface(null, Typeface.BOLD);
+        TextView announcementButton = label(
+            "📢 公告", 12, Color.WHITE
+        );
+        announcementButton.setGravity(Gravity.CENTER);
+        announcementButton.setSingleLine(true);
+        announcementButton.setPadding(
+            dp(4), dp(7), dp(4), dp(7)
+        );
+        announcementButton.setBackground(shape(0xFF49346C));
 
-headingRow.addView(
-    heading,
-    new LinearLayout.LayoutParams(0, -2, 1)
-);
+        TextView referralButton = label(
+            "💰 推广赚钱", 12, Color.WHITE
+        );
+        referralButton.setGravity(Gravity.CENTER);
+        referralButton.setSingleLine(true);
+        referralButton.setPadding(
+            dp(4), dp(7), dp(4), dp(7)
+        );
+        referralButton.setBackground(shape(0xFF49346C));
 
-TextView announcementButton = label(
-    "📢 公告", 14, Color.WHITE
-);
-announcementButton.setGravity(Gravity.CENTER);
-announcementButton.setPadding(
-    dp(13), dp(8), dp(13), dp(8)
-);
-announcementButton.setBackground(
-    shape(0xFF49346C)
-);
+        TextView bindInviteButton = label(
+            "🎟 输入邀请码", 12, Color.WHITE
+        );
+        bindInviteButton.setGravity(Gravity.CENTER);
+        bindInviteButton.setSingleLine(true);
+        bindInviteButton.setPadding(
+            dp(4), dp(7), dp(4), dp(7)
+        );
+        bindInviteButton.setBackground(shape(0xFF49346C));
 
-headingRow.addView(announcementButton);
+        LinearLayout.LayoutParams entryParams =
+            new LinearLayout.LayoutParams(0, -2, 1);
+        entryParams.leftMargin = dp(3);
+        entryParams.rightMargin = dp(3);
+        headingRow.addView(announcementButton, entryParams);
+        headingRow.addView(referralButton, new LinearLayout.LayoutParams(
+            0, -2, 1
+        ));
+        headingRow.addView(bindInviteButton, new LinearLayout.LayoutParams(
+            0, -2, 1
+        ));
 
-announcementButton.setOnClickListener(v -> {
-    if (!requireLoginForFeature()) return;
-    showLatestAnnouncementFromServer();
-});
+        announcementButton.setOnClickListener(v -> {
+            if (!requireLoginForFeature()) return;
+            showLatestAnnouncementFromServer();
+        });
 
-// 推广赚钱与输入邀请码放在右侧纵向排列，避免额外占用整行
-LinearLayout referralStack = new LinearLayout(this);
-referralStack.setOrientation(LinearLayout.VERTICAL);
-referralStack.setGravity(Gravity.CENTER_HORIZONTAL);
+        referralButton.setOnClickListener(v -> {
+            if (!requireLoginForFeature()) return;
+            ReferralCenterPage.open(
+                MainActivity.this, userAuth, () -> home()
+            );
+        });
 
-TextView referralButton = label(
-    "💰 推广赚钱", 14, Color.WHITE
-);
-referralButton.setGravity(Gravity.CENTER);
-referralButton.setPadding(
-    dp(13), dp(8), dp(13), dp(8)
-);
-referralButton.setBackground(shape(0xFF49346C));
-referralStack.addView(
-    referralButton,
-    new LinearLayout.LayoutParams(-1, -2)
-);
-
-TextView bindInviteButton = label(
-    "🎟 输入邀请码", 12, Color.WHITE
-);
-bindInviteButton.setGravity(Gravity.CENTER);
-bindInviteButton.setPadding(
-    dp(10), dp(4), dp(10), dp(4)
-);
-bindInviteButton.setBackground(shape(0xFF49346C));
-LinearLayout.LayoutParams bindInviteButtonParams =
-    new LinearLayout.LayoutParams(-1, -2);
-bindInviteButtonParams.topMargin = dp(4);
-referralStack.addView(bindInviteButton, bindInviteButtonParams);
-
-LinearLayout.LayoutParams referralStackParams =
-    new LinearLayout.LayoutParams(-2, -2);
-referralStackParams.leftMargin = dp(8);
-headingRow.addView(referralStack, referralStackParams);
-
-referralButton.setOnClickListener(v -> {
-    if (!requireLoginForFeature()) return;
-    ReferralCenterPage.open(
-        MainActivity.this, userAuth, () -> home()
-    );
-});
-
-bindInviteButton.setOnClickListener(v -> {
-    if (!requireLoginForFeature()) return;
-    ReferralCenterPage.openBindInviteFromHome(
-        MainActivity.this, userAuth
-    );
-});
+        bindInviteButton.setOnClickListener(v -> {
+            if (!requireLoginForFeature()) return;
+            ReferralCenterPage.openBindInviteFromHome(
+                MainActivity.this, userAuth
+            );
+        });
 
         categoryBar = new LinearLayout(this);
         categoryBar.setOrientation(0);
