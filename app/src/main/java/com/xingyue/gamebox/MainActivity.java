@@ -1781,7 +1781,7 @@ announcementButton.setOnClickListener(v -> {
                     ? new JSONObject() : new JSONObject(response.toString());
                 if (code == 200 || code == 201) {
                     successMessage = data.optString("message",
-                        "积分兑换成功，游戏授权有效期为七天");
+                        "积分兑换成功");
                     String remaining = data.optString("remaining_points", "");
                     if (!remaining.isEmpty()) successMessage += "\n剩余积分：" + remaining;
                 } else {
@@ -1858,13 +1858,69 @@ announcementButton.setOnClickListener(v -> {
         }
         String pointsCost = (game.priceCents / 100) + "."
             + String.format(java.util.Locale.US, "%02d", game.priceCents % 100);
-        new AlertDialog.Builder(this)
-            .setTitle("积分兑换")
-            .setMessage("确定使用 " + pointsCost + " 积分兑换《" + game.name
-                + "》吗？兑换后游戏授权有效期为七天。")
-            .setPositiveButton("确认兑换", (dialog, which) -> redeemGameWithPoints(game))
-            .setNegativeButton("取消", null)
-            .show();
+        // 先从服务器读取后台当前设置，避免客户端写死兑换有效期
+        if (gameActionButton != null) {
+            gameActionButton.setEnabled(false);
+            gameActionButton.setText("正在读取兑换规则……");
+        }
+
+        new Thread(() -> {
+            String validityText = "兑换授权有效期以服务器实际设置为准。";
+            HttpURLConnection conn = null;
+            try {
+                URL url = new URL(API_BASE + "/rest/v1/points-redemption-validity");
+                conn = (HttpURLConnection) url.openConnection();
+                conn.setRequestMethod("GET");
+                conn.setConnectTimeout(10000);
+                conn.setReadTimeout(10000);
+                conn.setRequestProperty("Accept", "application/json");
+
+                int code = conn.getResponseCode();
+                if (code == 200) {
+                    StringBuilder response = new StringBuilder();
+                    try (BufferedReader reader = new BufferedReader(
+                            new InputStreamReader(conn.getInputStream(), "UTF-8"))) {
+                        String line;
+                        while ((line = reader.readLine()) != null) {
+                            response.append(line);
+                        }
+                    }
+
+                    JSONObject config = new JSONObject(response.toString());
+                    int days = config.optInt("valid_days", -1);
+                    if (days == 0 || config.optBoolean("permanent", false)) {
+                        validityText = "兑换后游戏授权永久有效。";
+                    } else if (days > 0) {
+                        validityText = "兑换后游戏授权有效期为" + days + "天。";
+                    }
+                }
+            } catch (Exception ignored) {
+                // 查询失败时使用中性文案，不错误显示固定天数
+            } finally {
+                if (conn != null) conn.disconnect();
+            }
+
+            final String finalValidityText = validityText;
+            runOnUiThread(() -> {
+                if (gameActionButton != null && currentDetailGame != null
+                        && currentDetailGame.id == game.id) {
+                    gameActionButton.setEnabled(true);
+                    gameActionButton.setText("积分兑换");
+                }
+
+                if (currentDetailGame == null || currentDetailGame.id != game.id) {
+                    return;
+                }
+
+                new AlertDialog.Builder(this)
+                    .setTitle("积分兑换")
+                    .setMessage("确定使用 " + pointsCost + " 积分兑换《" + game.name
+                        + "》吗？" + finalValidityText)
+                    .setPositiveButton("确认兑换", (dialog, which) -> redeemGameWithPoints(game))
+                    .setNegativeButton("取消", null)
+                    .show();
+            });
+        }).start();
     }
 
     // 打开游戏下载地址
