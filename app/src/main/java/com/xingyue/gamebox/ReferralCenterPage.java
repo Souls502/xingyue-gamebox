@@ -266,7 +266,7 @@ qrView.setText(qrImageKey.isEmpty()
             "\n下载地址2：\nhttps://qwe.wc3.tech" +
             "\n下载地址3：\nhttps://rty.wc3.tech" +
             "\n下载地址4：\nhttps://uio.wc3.tech" +
-            "\n请复制以上任意一个下载地址到浏览器打开，下载并安装 App，安装后在首页点击“输入邀请码”，填写我的邀请码即可绑定邀请关系。");
+            "\n请复制以上任意一个下载地址到浏览器打开，下载并安装 App，安装后在首页点击“输入邀请码”入口，手动输入我的邀请码，即可绑定邀请关系。");
         activity.startActivity(Intent.createChooser(send, "分享邀请码"));
     }
 
