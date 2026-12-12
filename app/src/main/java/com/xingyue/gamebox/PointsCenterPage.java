@@ -2,8 +2,6 @@ package com.xingyue.gamebox;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.content.Intent;
-import android.net.Uri;
 import android.graphics.Color;
 import android.view.Gravity;
 import android.view.View;
@@ -253,10 +251,12 @@ public class PointsCenterPage {
                     return;
                 }
                 try {
-                    activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(finalUrl)));
+                    Intent intent = new Intent(activity, PaymentWebViewActivity.class);
+                    intent.putExtra(PaymentWebViewActivity.EXTRA_CHECKOUT_URL, finalUrl);
+                    activity.startActivity(intent);
                     Toast.makeText(activity, "支付完成后返回此页，点击刷新余额", Toast.LENGTH_LONG).show();
                 } catch (Exception e) {
-                    Toast.makeText(activity, "无法打开支付页面", Toast.LENGTH_LONG).show();
+                    Toast.makeText(activity, "无法打开内嵌支付页面", Toast.LENGTH_LONG).show();
                 }
             });
         }).start();
