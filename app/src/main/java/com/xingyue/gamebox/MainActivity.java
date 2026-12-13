@@ -3,6 +3,8 @@ package com.xingyue.gamebox;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.content.Intent;
 import android.net.Uri;
 import android.graphics.Color;
@@ -41,6 +43,17 @@ public class MainActivity extends Activity {
     String category = "全部";
     boolean loading = true;
     boolean refreshingByGesture = false;
+
+    private final Handler supportBadgeHandler = new Handler(Looper.getMainLooper());
+    private TextView supportNavBadge;
+    private boolean supportBadgeRequestRunning = false;
+
+    private final Runnable supportBadgePoll = new Runnable() {
+        @Override public void run() {
+            refreshSupportUnreadCount();
+            supportBadgeHandler.postDelayed(this, 10000);
+        }
+    };
 
     ArrayList<Game> games = new ArrayList<>();
 
@@ -183,7 +196,7 @@ Game currentDetailGame;
         return false;
     }
 
-    // 全局固定底部导航
+    // 全局固定底部导航：首页、分类、客服、用户中心
     public void showPageWithBottomNav(View content, int selectedTab) {
         LinearLayout container = new LinearLayout(this);
         container.setOrientation(LinearLayout.VERTICAL);
@@ -191,7 +204,6 @@ Game currentDetailGame;
 
         LinearLayout.LayoutParams contentParams =
             new LinearLayout.LayoutParams(-1, 0, 1);
-
         container.addView(content, contentParams);
 
         LinearLayout nav = new LinearLayout(this);
@@ -200,31 +212,61 @@ Game currentDetailGame;
         nav.setBackgroundColor(0xFF211A32);
 
         String[] titles = {
-            "⌂\n首页",
-            "▦\n游戏分类",
-            "👤\n用户中心"
+            "⌂\\n首页",
+            "▦\\n游戏分类",
+            "客服",
+            "👤\\n用户中心"
         };
 
         for (int i = 0; i < titles.length; i++) {
             final int tab = i;
+            FrameLayout tabFrame = new FrameLayout(this);
 
             TextView item = label(
                 titles[i],
                 12,
                 selectedTab == i ? 0xFFD5A7FF : 0xFFB9AED5
             );
-
             item.setGravity(Gravity.CENTER);
             item.setTypeface(null, Typeface.BOLD);
 
-            LinearLayout.LayoutParams itemParams =
-                new LinearLayout.LayoutParams(0, -1, 1);
+            tabFrame.addView(item, new FrameLayout.LayoutParams(-1, -1));
 
-            nav.addView(item, itemParams);
+            if (tab == 2) {
+                supportNavBadge = label("", 10, Color.WHITE);
+                supportNavBadge.setGravity(Gravity.CENTER);
+                supportNavBadge.setTypeface(null, Typeface.BOLD);
+                supportNavBadge.setPadding(dp(4), 0, dp(4), 0);
+                GradientDrawable badgeBg = new GradientDrawable();
+                badgeBg.setColor(0xFFE53945);
+                badgeBg.setCornerRadius(dp(20));
+                supportNavBadge.setBackground(badgeBg);
+                supportNavBadge.setMinWidth(dp(17));
+                supportNavBadge.setMinHeight(dp(17));
+                supportNavBadge.setVisibility(View.GONE);
 
-            item.setOnClickListener(v -> {
+                FrameLayout.LayoutParams badgeParams =
+                    new FrameLayout.LayoutParams(-2, dp(17), Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+                badgeParams.leftMargin = dp(22);
+                badgeParams.topMargin = dp(3);
+                tabFrame.addView(supportNavBadge, badgeParams);
+            }
+
+            nav.addView(
+                tabFrame,
+                new LinearLayout.LayoutParams(0, -1, 1)
+            );
+
+            tabFrame.setOnClickListener(v -> {
+                if (tab == 2) {
+                    if (!requireLoginForFeature()) return;
+                    CustomerServicePage.open(this, userAuth);
+                    supportBadgeHandler.postDelayed(
+                        this::refreshSupportUnreadCount, 1200
+                    );
+                    return;
+                }
                 if (!requireLoginForFeature()) return;
-
                 if (tab == 0) {
                     home();
                 } else if (tab == 1) {
@@ -235,12 +277,76 @@ Game currentDetailGame;
             });
         }
 
-        container.addView(
-            nav,
-            new LinearLayout.LayoutParams(-1, dp(62))
-        );
-
+        container.addView(nav, new LinearLayout.LayoutParams(-1, dp(62)));
         setContentView(container);
+        refreshSupportUnreadCount();
+    }
+
+    // 底部客服角标复用现有客服未读数接口
+    private void refreshSupportUnreadCount() {
+        if (supportNavBadge == null) return;
+        if (userAuth == null || !userAuth.isLoggedIn()) {
+            supportNavBadge.setVisibility(View.GONE);
+            return;
+        }
+        if (supportBadgeRequestRunning) return;
+        supportBadgeRequestRunning = true;
+
+        new Thread(() -> {
+            HttpURLConnection conn = null;
+            int unread = -1;
+            try {
+                String token = userAuth.getValidAccessToken();
+                if (token == null || token.trim().isEmpty()) {
+                    throw new Exception("登录令牌为空");
+                }
+                URL url = new URL(API_BASE + "/support/v1/conversation");
+                conn = (HttpURLConnection) url.openConnection();
+                conn.setRequestMethod("GET");
+                conn.setConnectTimeout(10000);
+                conn.setReadTimeout(12000);
+                conn.setRequestProperty("Authorization", "Bearer " + token);
+                conn.setRequestProperty("Accept", "application/json");
+                int code = conn.getResponseCode();
+                if (code != 200) throw new Exception("HTTP " + code);
+                StringBuilder body = new StringBuilder();
+                try (BufferedReader reader = new BufferedReader(
+                        new InputStreamReader(conn.getInputStream(), "UTF-8"))) {
+                    String line;
+                    while ((line = reader.readLine()) != null) body.append(line);
+                }
+                JSONObject result = new JSONObject(body.toString());
+                unread = Math.max(0, result.optInt("unread_count", 0));
+            } catch (Exception ignored) {
+                // 未读数查询失败时保留当前角标，不影响导航和客服使用
+            } finally {
+                if (conn != null) conn.disconnect();
+                final int count = unread;
+                runOnUiThread(() -> {
+                    supportBadgeRequestRunning = false;
+                    if (supportNavBadge == null || count < 0) return;
+                    if (count > 0) {
+                        supportNavBadge.setText(count > 99 ? "99+" : String.valueOf(count));
+                        supportNavBadge.setVisibility(View.VISIBLE);
+                    } else {
+                        supportNavBadge.setVisibility(View.GONE);
+                    }
+                });
+            }
+        }).start();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        supportBadgeHandler.removeCallbacks(supportBadgePoll);
+        supportBadgeHandler.post(supportBadgePoll);
+    }
+
+    @Override
+    protected void onPause() {
+        supportBadgeHandler.removeCallbacks(supportBadgePoll);
+        super.onPause();
     }
 
     // 游戏分类独立页面
