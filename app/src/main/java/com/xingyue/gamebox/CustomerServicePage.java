@@ -59,6 +59,8 @@ public class CustomerServicePage {
     private boolean busy = false;
     private boolean closed = false;
     private String lastMessageId = "";
+    private final java.util.Set<String> renderedMessageIds = new java.util.HashSet<>();
+    private View emptyStateView;
 
     private final Runnable pollTask = new Runnable() {
         @Override
@@ -242,31 +244,51 @@ public class CustomerServicePage {
                 activity.runOnUiThread(() -> {
                     if (closed) return;
 
-                    messageList.removeAllViews();
-                    lastMessageId = "";
+                    int addedCount = 0;
 
                     for (int i = 0; i < finalMessages.length(); i++) {
                         JSONObject item = finalMessages.optJSONObject(i);
                         if (item == null) continue;
 
                         String id = item.optString("id", "");
+                        if (!id.isEmpty() && renderedMessageIds.contains(id)) {
+                            lastMessageId = id;
+                            continue;
+                        }
+
                         String role = item.optString("sender_role", "user");
                         String content = item.optString("content", "");
                         String type = item.optString("message_type", "text");
                         String imageKey = item.optString("image_key", "");
 
-                        addMessage(role, content, type, imageKey);
+                        if (emptyStateView != null) {
+                            messageList.removeView(emptyStateView);
+                            emptyStateView = null;
+                        }
 
+                        addMessage(role, content, type, imageKey);
                         if (!id.isEmpty()) {
+                            renderedMessageIds.add(id);
                             lastMessageId = id;
+                        }
+                        addedCount++;
+                    }
+
+                    if (finalMessages.length() == 0 && messageList.getChildCount() == 0) {
+                        if (emptyStateView == null) {
+                            TextView empty = text(
+                                    "您好，有问题可以在这里留言，客服会尽快回复。",
+                                    12, MUTED, false);
+                            empty.setGravity(Gravity.CENTER);
+                            empty.setPadding(dp(8), dp(10), dp(8), dp(10));
+                            emptyStateView = empty;
+                            messageList.addView(emptyStateView);
                         }
                     }
 
-                    if (finalMessages.length() == 0) {
-                        addSystemMessage("您好，有问题可以在这里留言，客服会尽快回复。");
+                    if (addedCount > 0) {
+                        scrollToBottom();
                     }
-
-                    scrollToBottom();
                     statusText.setText("在线客服 · 文字消息");
                 });
 
