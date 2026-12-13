@@ -1,6 +1,10 @@
 package com.xingyue.gamebox;
 
 import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.app.Dialog;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -12,6 +16,7 @@ import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -24,6 +29,8 @@ import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
+import java.io.ByteArrayOutputStream;
+import java.util.UUID;
 import java.net.HttpURLConnection;
 import java.net.URL;
 
@@ -44,6 +51,9 @@ public class CustomerServicePage {
     private ScrollView scrollView;
     private EditText input;
     private TextView statusText;
+    private TextView imageButton;
+    private static CustomerServicePage activePage;
+    private static final int PICK_IMAGE_REQUEST = 7302;
 
     private String conversationId = "";
     private boolean busy = false;
@@ -74,6 +84,7 @@ public class CustomerServicePage {
     }
 
     private void show() {
+        activePage = this;
         dialog = new Dialog(activity);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
 
@@ -120,6 +131,14 @@ public class CustomerServicePage {
         bottom.setOrientation(LinearLayout.HORIZONTAL);
         bottom.setGravity(Gravity.CENTER_VERTICAL);
 
+        imageButton = text("＋", 25, Color.WHITE, true);
+        imageButton.setGravity(Gravity.CENTER);
+        imageButton.setBackground(round(Color.rgb(74, 58, 108), 14));
+        LinearLayout.LayoutParams imageButtonParams = new LinearLayout.LayoutParams(dp(48), dp(48));
+        imageButtonParams.rightMargin = dp(7);
+        bottom.addView(imageButton, imageButtonParams);
+        imageButton.setOnClickListener(v -> pickImage());
+
         input = new EditText(activity);
         input.setTextColor(TEXT);
         input.setHintTextColor(MUTED);
@@ -148,6 +167,7 @@ public class CustomerServicePage {
         dialog.setCancelable(true);
         dialog.setOnDismissListener(d -> {
             closed = true;
+            if (activePage == this) activePage = null;
             handler.removeCallbacks(pollTask);
         });
 
@@ -232,8 +252,10 @@ public class CustomerServicePage {
                         String id = item.optString("id", "");
                         String role = item.optString("sender_role", "user");
                         String content = item.optString("content", "");
+                        String type = item.optString("message_type", "text");
+                        String imageKey = item.optString("image_key", "");
 
-                        addMessage(role, content);
+                        addMessage(role, content, type, imageKey);
 
                         if (!id.isEmpty()) {
                             lastMessageId = id;
@@ -443,26 +465,206 @@ public class CustomerServicePage {
         return builder.toString();
     }
 
-    private void addMessage(String role, String content) {
+    private void addMessage(String role, String content, String type, String imageKey) {
         boolean fromUser = "user".equalsIgnoreCase(role);
-
         LinearLayout row = new LinearLayout(activity);
         row.setOrientation(LinearLayout.VERTICAL);
         row.setGravity(fromUser ? Gravity.RIGHT : Gravity.LEFT);
         row.setPadding(0, dp(4), 0, dp(4));
 
-        TextView bubble = text(content, 14, TEXT, false);
-        bubble.setPadding(dp(12), dp(9), dp(12), dp(9));
-        bubble.setMaxWidth((int) (activity.getResources()
-                .getDisplayMetrics().widthPixels * 0.72f));
-        bubble.setBackground(round(
-                fromUser
-                        ? Color.rgb(102, 70, 165)
-                        : Color.rgb(49, 40, 76),
-                16));
-
-        row.addView(bubble);
+        if ("image".equalsIgnoreCase(type) && imageKey != null && !imageKey.isEmpty()) {
+            ImageView image = new ImageView(activity);
+            image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            image.setBackground(round(Color.rgb(49, 40, 76), 12));
+            image.setClipToOutline(true);
+            LinearLayout.LayoutParams imageParams = new LinearLayout.LayoutParams(dp(190), dp(150));
+            image.setLayoutParams(imageParams);
+            row.addView(image);
+            loadMessageImage(imageKey, image);
+        } else {
+            TextView bubble = text(content, 14, TEXT, false);
+            bubble.setPadding(dp(12), dp(9), dp(12), dp(9));
+            bubble.setMaxWidth((int) (activity.getResources()
+                    .getDisplayMetrics().widthPixels * 0.72f));
+            bubble.setBackground(round(
+                    fromUser ? Color.rgb(102, 70, 165) : Color.rgb(49, 40, 76), 16));
+            row.addView(bubble);
+        }
         messageList.addView(row);
+    }
+
+    public static void onActivityResult(Activity activity, int requestCode, int resultCode, Intent data) {
+        CustomerServicePage page = activePage;
+        if (requestCode == PICK_IMAGE_REQUEST && page != null &&
+                page.activity == activity && resultCode == Activity.RESULT_OK &&
+                data != null && data.getData() != null && !page.closed) {
+            page.showImagePreview(data.getData());
+        }
+    }
+
+    private void pickImage() {
+        if (busy) {
+            Toast.makeText(activity, "正在处理，请稍候", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+        intent.setType("image/*");
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        try {
+            activity.startActivityForResult(Intent.createChooser(intent, "选择客服图片"), PICK_IMAGE_REQUEST);
+        } catch (Exception e) {
+            Toast.makeText(activity, "无法打开相册", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void showImagePreview(Uri uri) {
+        try (InputStream in = activity.getContentResolver().openInputStream(uri)) {
+            if (in == null) throw new Exception("无法读取图片");
+            Bitmap bitmap = BitmapFactory.decodeStream(in);
+            if (bitmap == null) throw new Exception("图片格式无法识别");
+            ImageView preview = new ImageView(activity);
+            preview.setImageBitmap(bitmap);
+            preview.setAdjustViewBounds(true);
+            preview.setMaxHeight(dp(360));
+            preview.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            LinearLayout holder = new LinearLayout(activity);
+            int pad = dp(12);
+            holder.setPadding(pad, pad, pad, pad);
+            holder.addView(preview, new LinearLayout.LayoutParams(-1, -2));
+            new android.app.AlertDialog.Builder(activity)
+                    .setTitle("发送图片预览")
+                    .setView(holder)
+                    .setPositiveButton("发送图片", (d, w) -> sendImage(uri))
+                    .setNegativeButton("取消", null)
+                    .show();
+        } catch (Exception e) {
+            Toast.makeText(activity, "图片预览失败，请重新选择", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void sendImage(Uri uri) {
+        if (busy || conversationId.isEmpty()) {
+            Toast.makeText(activity, "客服连接中或正在处理，请稍后再试", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        busy = true;
+        imageButton.setEnabled(false);
+        new Thread(() -> {
+            HttpURLConnection connection = null;
+            try {
+                byte[] bytes;
+                try (InputStream in = activity.getContentResolver().openInputStream(uri);
+                     ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+                    if (in == null) throw new Exception("无法读取图片");
+                    byte[] buffer = new byte[8192];
+                    int total = 0, count;
+                    while ((count = in.read(buffer)) != -1) {
+                        total += count;
+                        if (total > 5 * 1024 * 1024) throw new Exception("图片不能超过 5MB");
+                        out.write(buffer, 0, count);
+                    }
+                    bytes = out.toByteArray();
+                }
+                String mime = activity.getContentResolver().getType(uri);
+                if (mime == null || !(mime.equals("image/jpeg") || mime.equals("image/png") || mime.equals("image/webp"))) {
+                    throw new Exception("仅支持 JPG、PNG、WEBP 图片");
+                }
+                String token = auth.getValidAccessToken();
+                if (token == null || token.trim().isEmpty()) throw new Exception("登录已失效");
+                String boundary = "----XingYue" + UUID.randomUUID().toString().replace("-", "");
+                URL url = new URL(BASE + "/support/v1/messages/image");
+                connection = (HttpURLConnection) url.openConnection();
+                connection.setRequestMethod("POST");
+                connection.setConnectTimeout(15000);
+                connection.setReadTimeout(30000);
+                connection.setDoOutput(true);
+                connection.setRequestProperty("Authorization", "Bearer " + token);
+                connection.setRequestProperty("Content-Type", "multipart/form-data; boundary=" + boundary);
+                try (OutputStream out = connection.getOutputStream()) {
+                    out.write(("--" + boundary + "\r\n" +
+                            "Content-Disposition: form-data; name=\"file\"; filename=\"support-image\"\r\n" +
+                            "Content-Type: " + mime + "\r\n\r\n").getBytes("UTF-8"));
+                    out.write(bytes);
+                    out.write(("\r\n--" + boundary + "--\r\n").getBytes("UTF-8"));
+                }
+                int code = connection.getResponseCode();
+                InputStream responseStream = code >= 200 && code < 300
+                        ? connection.getInputStream() : connection.getErrorStream();
+                String response = readStream(responseStream);
+                if (code < 200 || code >= 300) throw new Exception("HTTP " + code + "：" + response);
+                activity.runOnUiThread(() -> {
+                    if (!closed) {
+                        Toast.makeText(activity, "图片发送成功", Toast.LENGTH_SHORT).show();
+                        loadMessages(true);
+                    }
+                });
+            } catch (Exception e) {
+                String message = e.getMessage() == null ? "图片发送失败" : e.getMessage();
+                activity.runOnUiThread(() -> {
+                    if (!closed) Toast.makeText(activity, message, Toast.LENGTH_LONG).show();
+                });
+            } finally {
+                if (connection != null) connection.disconnect();
+                busy = false;
+                activity.runOnUiThread(() -> {
+                    if (!closed && imageButton != null) imageButton.setEnabled(true);
+                });
+            }
+        }).start();
+    }
+
+    private void loadMessageImage(String imageKey, ImageView target) {
+        new Thread(() -> {
+            HttpURLConnection connection = null;
+            try {
+                String token = auth.getValidAccessToken();
+                if (token == null || token.trim().isEmpty()) return;
+                URL url = new URL(BASE + "/support/v1/images/" + imageKey);
+                connection = (HttpURLConnection) url.openConnection();
+                connection.setRequestMethod("GET");
+                connection.setConnectTimeout(15000);
+                connection.setReadTimeout(20000);
+                connection.setRequestProperty("Authorization", "Bearer " + token);
+                if (connection.getResponseCode() != 200) return;
+                byte[] bytes;
+                try (InputStream in = connection.getInputStream();
+                     ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+                    byte[] buffer = new byte[8192];
+                    int count;
+                    while ((count = in.read(buffer)) != -1) {
+                        if (out.size() + count > 5 * 1024 * 1024) throw new Exception("图片过大");
+                        out.write(buffer, 0, count);
+                    }
+                    bytes = out.toByteArray();
+                }
+                Bitmap bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+                if (bitmap != null) activity.runOnUiThread(() -> {
+                    if (!closed && target.getParent() != null) {
+                        target.setImageBitmap(bitmap);
+                        target.setOnClickListener(v -> showFullImage(bitmap));
+                    }
+                });
+            } catch (Exception ignored) {
+            } finally {
+                if (connection != null) connection.disconnect();
+            }
+        }).start();
+    }
+
+    private void showFullImage(Bitmap bitmap) {
+        ImageView view = new ImageView(activity);
+        view.setImageBitmap(bitmap);
+        view.setAdjustViewBounds(true);
+        view.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        Dialog full = new Dialog(activity);
+        full.setContentView(view);
+        full.show();
+        Window window = full.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawableResource(android.R.color.black);
+            window.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT);
+        }
+        view.setOnClickListener(v -> full.dismiss());
     }
 
     private void addSystemMessage(String content) {
