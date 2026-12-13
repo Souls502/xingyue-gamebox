@@ -327,7 +327,7 @@ Game currentDetailGame;
                 canvas.drawRoundRect(l + cell + gap, t + cell + gap, r, b, dp(2), dp(2), paint);
             } else if (type == 2) { // 客服：耳机
                 rect.set(w * .19f, h * .16f, w * .81f, h * .82f);
-                canvas.drawArc(rect, 180, 180, false, paint);
+                canvas.drawArc(rect, 180, -180, false, paint);
                 canvas.drawRoundRect(w * .12f, h * .48f, w * .29f, h * .76f, dp(3), dp(3), paint);
                 canvas.drawRoundRect(w * .71f, h * .48f, w * .88f, h * .76f, dp(3), dp(3), paint);
                 path.moveTo(w * .80f, h * .75f);
