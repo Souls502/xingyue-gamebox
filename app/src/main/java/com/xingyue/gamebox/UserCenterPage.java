@@ -42,6 +42,7 @@ public class UserCenterPage {
     private final Runnable onCategories;
 
     private TextView nicknameView;
+    private TextView supportUnreadBadge;
 
     private String nickname = "星月玩家";
 
@@ -560,6 +561,58 @@ public class UserCenterPage {
             .show();
     }
 
+    // 读取当前会话的客服未读数量，并显示在“联系客服”入口。
+    private void loadSupportUnreadCount() {
+        if (supportUnreadBadge == null || !auth.isLoggedIn()) return;
+
+        new Thread(() -> {
+            HttpURLConnection conn = null;
+            try {
+                String token = auth.getValidAccessToken();
+                if (token == null || token.trim().isEmpty()) return;
+
+                URL url = new URL(BASE + "/support/v1/conversation");
+                conn = (HttpURLConnection) url.openConnection();
+                conn.setRequestMethod("GET");
+                conn.setConnectTimeout(10000);
+                conn.setReadTimeout(10000);
+                conn.setRequestProperty("Authorization", "Bearer " + token);
+                conn.setRequestProperty("Accept", "application/json");
+
+                int code = conn.getResponseCode();
+                if (code != 200) return;
+
+                String response;
+                try (BufferedReader reader = new BufferedReader(
+                        new InputStreamReader(conn.getInputStream(), "UTF-8"))) {
+                    StringBuilder builder = new StringBuilder();
+                    String line;
+                    while ((line = reader.readLine()) != null) {
+                        builder.append(line);
+                    }
+                    response = builder.toString();
+                }
+
+                JSONObject result = new JSONObject(response);
+                int unread = Math.max(0, result.optInt("unread_count", 0));
+
+                activity.runOnUiThread(() -> {
+                    if (supportUnreadBadge == null) return;
+                    if (unread > 0) {
+                        supportUnreadBadge.setText(unread > 99 ? "99+" : String.valueOf(unread));
+                        supportUnreadBadge.setVisibility(View.VISIBLE);
+                    } else {
+                        supportUnreadBadge.setVisibility(View.GONE);
+                    }
+                });
+            } catch (Exception ignored) {
+                // 未读数查询失败不影响用户中心其他功能。
+            } finally {
+                if (conn != null) conn.disconnect();
+            }
+        }).start();
+    }
+
     private LinearLayout createMenuRow(LinearLayout root) {
         LinearLayout row = new LinearLayout(activity);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -603,9 +656,27 @@ public class UserCenterPage {
             new LinearLayout.LayoutParams(0, -2, 1)
         );
 
+        LinearLayout headingRow = new LinearLayout(activity);
+        headingRow.setGravity(Gravity.CENTER_VERTICAL);
+        headingRow.setOrientation(LinearLayout.HORIZONTAL);
+        words.addView(headingRow);
+
         TextView heading = text(title, 16, WHITE);
         heading.setTypeface(null, Typeface.BOLD);
-        words.addView(heading);
+        headingRow.addView(heading);
+
+        if ("联系客服".equals(title)) {
+            supportUnreadBadge = text("", 11, Color.WHITE);
+            supportUnreadBadge.setGravity(Gravity.CENTER);
+            supportUnreadBadge.setPadding(dp(7), dp(2), dp(7), dp(2));
+            supportUnreadBadge.setBackground(shape(0xFFE53935, 20));
+            supportUnreadBadge.setVisibility(View.GONE);
+            LinearLayout.LayoutParams badgeParams =
+                new LinearLayout.LayoutParams(-2, dp(21));
+            badgeParams.leftMargin = dp(7);
+            headingRow.addView(supportUnreadBadge, badgeParams);
+            loadSupportUnreadCount();
+        }
 
         TextView desc = text(subtitle, 12, MUTED);
         LinearLayout.LayoutParams descParams =
