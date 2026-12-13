@@ -631,8 +631,6 @@ public class UserCenterPage {
                     } else {
                         supportUnreadBadge.setVisibility(View.GONE);
                     }
-                    Toast.makeText(activity, "客服未读数接口正常，当前未读：" + unread,
-                        Toast.LENGTH_LONG).show();
                 });
             } catch (Exception e) {
                 String detail = e.getMessage();
@@ -696,9 +694,13 @@ public class UserCenterPage {
 
         TextView heading = text(title, 16, WHITE);
         heading.setTypeface(null, Typeface.BOLD);
-        headingRow.addView(heading);
 
         if ("联系客服".equals(title)) {
+            // 为右侧未读角标预留固定空间，避免标题挤占宽度后把角标裁切。
+            headingRow.addView(
+                heading,
+                new LinearLayout.LayoutParams(0, -2, 1)
+            );
             supportUnreadBadge = text("", 11, Color.WHITE);
             supportUnreadBadge.setGravity(Gravity.CENTER);
             supportUnreadBadge.setPadding(dp(7), dp(2), dp(7), dp(2));
@@ -709,6 +711,8 @@ public class UserCenterPage {
             badgeParams.leftMargin = dp(7);
             headingRow.addView(supportUnreadBadge, badgeParams);
             loadSupportUnreadCount();
+        } else {
+            headingRow.addView(heading);
         }
 
         TextView desc = text(subtitle, 12, MUTED);
