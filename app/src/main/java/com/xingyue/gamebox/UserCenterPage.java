@@ -567,38 +567,60 @@ public class UserCenterPage {
     }
 
     // 读取当前会话的客服未读数量，并显示在“联系客服”入口。
+    // 临时保留可见诊断，便于确认接口状态；不输出或展示访问令牌。
     private void loadSupportUnreadCount() {
-        if (supportUnreadBadge == null || !auth.isLoggedIn()) return;
+        if (supportUnreadBadge == null) {
+            Toast.makeText(activity, "客服未读角标尚未初始化", Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (!auth.isLoggedIn()) {
+            Toast.makeText(activity, "未读消息查询跳过：当前登录凭证不存在", Toast.LENGTH_LONG).show();
+            return;
+        }
 
         new Thread(() -> {
             HttpURLConnection conn = null;
             try {
                 String token = auth.getValidAccessToken();
-                if (token == null || token.trim().isEmpty()) return;
+                if (token == null || token.trim().isEmpty()) {
+                    throw new Exception("登录令牌为空");
+                }
 
                 URL url = new URL(BASE + "/support/v1/conversation");
                 conn = (HttpURLConnection) url.openConnection();
                 conn.setRequestMethod("GET");
-                conn.setConnectTimeout(10000);
-                conn.setReadTimeout(10000);
+                conn.setConnectTimeout(15000);
+                conn.setReadTimeout(15000);
                 conn.setRequestProperty("Authorization", "Bearer " + token);
                 conn.setRequestProperty("Accept", "application/json");
 
                 int code = conn.getResponseCode();
-                if (code != 200) return;
-
-                String response;
-                try (BufferedReader reader = new BufferedReader(
-                        new InputStreamReader(conn.getInputStream(), "UTF-8"))) {
-                    StringBuilder builder = new StringBuilder();
-                    String line;
-                    while ((line = reader.readLine()) != null) {
-                        builder.append(line);
+                InputStream stream = code >= 200 && code < 300
+                    ? conn.getInputStream() : conn.getErrorStream();
+                StringBuilder builder = new StringBuilder();
+                if (stream != null) {
+                    try (BufferedReader reader = new BufferedReader(
+                            new InputStreamReader(stream, "UTF-8"))) {
+                        String line;
+                        while ((line = reader.readLine()) != null) {
+                            builder.append(line);
+                        }
                     }
-                    response = builder.toString();
+                }
+                String response = builder.toString();
+
+                if (code != 200) {
+                    final String message = "客服未读数接口请求失败，HTTP " + code
+                        + (response.isEmpty() ? "" : "：" + response);
+                    activity.runOnUiThread(() ->
+                        Toast.makeText(activity, message, Toast.LENGTH_LONG).show());
+                    return;
                 }
 
                 JSONObject result = new JSONObject(response);
+                if (!result.has("unread_count")) {
+                    throw new Exception("接口响应中没有 unread_count 字段：" + response);
+                }
                 int unread = Math.max(0, result.optInt("unread_count", 0));
 
                 activity.runOnUiThread(() -> {
@@ -609,9 +631,15 @@ public class UserCenterPage {
                     } else {
                         supportUnreadBadge.setVisibility(View.GONE);
                     }
+                    Toast.makeText(activity, "客服未读数接口正常，当前未读：" + unread,
+                        Toast.LENGTH_LONG).show();
                 });
-            } catch (Exception ignored) {
-                // 未读数查询失败不影响用户中心其他功能。
+            } catch (Exception e) {
+                String detail = e.getMessage();
+                if (detail == null || detail.trim().isEmpty()) detail = e.getClass().getSimpleName();
+                final String message = "客服未读数查询异常：" + detail;
+                activity.runOnUiThread(() ->
+                    Toast.makeText(activity, message, Toast.LENGTH_LONG).show());
             } finally {
                 if (conn != null) conn.disconnect();
             }
