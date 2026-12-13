@@ -202,33 +202,38 @@ Game currentDetailGame;
         container.setOrientation(LinearLayout.VERTICAL);
         container.setBackgroundColor(purple);
 
-        LinearLayout.LayoutParams contentParams =
-            new LinearLayout.LayoutParams(-1, 0, 1);
-        container.addView(content, contentParams);
+        container.addView(content, new LinearLayout.LayoutParams(-1, 0, 1));
 
         LinearLayout nav = new LinearLayout(this);
         nav.setOrientation(LinearLayout.HORIZONTAL);
         nav.setGravity(Gravity.CENTER);
         nav.setBackgroundColor(0xFF211A32);
 
-        String[] titles = {
-            "⌂\\n首页",
-            "▦\\n游戏分类",
-            "客服",
-            "👤\\n用户中心"
-        };
+        String[] titles = {"首页", "游戏分类", "客服", "用户中心"};
 
         for (int i = 0; i < titles.length; i++) {
             final int tab = i;
             FrameLayout tabFrame = new FrameLayout(this);
 
-            TextView item = label(
-                titles[i],
-                12,
-                selectedTab == i ? 0xFFD5A7FF : 0xFFB9AED5
-            );
+            LinearLayout item = new LinearLayout(this);
+            item.setOrientation(LinearLayout.VERTICAL);
             item.setGravity(Gravity.CENTER);
-            item.setTypeface(null, Typeface.BOLD);
+            item.setPadding(0, dp(5), 0, dp(3));
+
+            int activeColor = 0xFFD5A7FF;
+            int normalColor = 0xFFB9AED5;
+            int itemColor = selectedTab == tab ? activeColor : normalColor;
+
+            NavIconView icon = new NavIconView(tab, itemColor);
+            item.addView(icon, new LinearLayout.LayoutParams(dp(25), dp(25)));
+
+            TextView caption = label(titles[i], 11, itemColor);
+            caption.setGravity(Gravity.CENTER);
+            caption.setSingleLine(true);
+            LinearLayout.LayoutParams captionParams =
+                new LinearLayout.LayoutParams(-1, -2);
+            captionParams.topMargin = dp(2);
+            item.addView(caption, captionParams);
 
             tabFrame.addView(item, new FrameLayout.LayoutParams(-1, -1));
 
@@ -247,15 +252,12 @@ Game currentDetailGame;
 
                 FrameLayout.LayoutParams badgeParams =
                     new FrameLayout.LayoutParams(-2, dp(17), Gravity.TOP | Gravity.CENTER_HORIZONTAL);
-                badgeParams.leftMargin = dp(22);
-                badgeParams.topMargin = dp(3);
+                badgeParams.leftMargin = dp(20);
+                badgeParams.topMargin = dp(1);
                 tabFrame.addView(supportNavBadge, badgeParams);
             }
 
-            nav.addView(
-                tabFrame,
-                new LinearLayout.LayoutParams(0, -1, 1)
-            );
+            nav.addView(tabFrame, new LinearLayout.LayoutParams(0, -1, 1));
 
             tabFrame.setOnClickListener(v -> {
                 if (tab == 2) {
@@ -280,6 +282,63 @@ Game currentDetailGame;
         container.addView(nav, new LinearLayout.LayoutParams(-1, dp(62)));
         setContentView(container);
         refreshSupportUnreadCount();
+    }
+
+    // 使用 Canvas 绘制统一线性图标，避免系统 Emoji/字体造成样式错乱
+    private class NavIconView extends View {
+        private final int type;
+        private final android.graphics.Paint paint = new android.graphics.Paint(
+            android.graphics.Paint.ANTI_ALIAS_FLAG
+        );
+
+        NavIconView(int type, int color) {
+            super(MainActivity.this);
+            this.type = type;
+            paint.setColor(color);
+            paint.setStyle(android.graphics.Paint.Style.STROKE);
+            paint.setStrokeWidth(dp(1.8f));
+            paint.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+            paint.setStrokeJoin(android.graphics.Paint.Join.ROUND);
+        }
+
+        @Override protected void onDraw(android.graphics.Canvas canvas) {
+            super.onDraw(canvas);
+            float w = getWidth(), h = getHeight();
+            float cx = w / 2f, cy = h / 2f;
+            android.graphics.Path path = new android.graphics.Path();
+            android.graphics.RectF rect = new android.graphics.RectF();
+
+            if (type == 0) { // 首页：房屋轮廓
+                path.moveTo(w * .12f, h * .47f);
+                path.lineTo(cx, h * .12f);
+                path.lineTo(w * .88f, h * .47f);
+                path.moveTo(w * .23f, h * .43f);
+                path.lineTo(w * .23f, h * .88f);
+                path.lineTo(w * .77f, h * .88f);
+                path.lineTo(w * .77f, h * .43f);
+                canvas.drawPath(path, paint);
+                canvas.drawRect(w * .43f, h * .62f, w * .57f, h * .88f, paint);
+            } else if (type == 1) { // 游戏分类：四宫格
+                float l = w * .16f, t = h * .16f, r = w * .84f, b = h * .84f;
+                float gap = w * .09f, cell = (r - l - gap) / 2f;
+                canvas.drawRoundRect(l, t, l + cell, t + cell, dp(2), dp(2), paint);
+                canvas.drawRoundRect(l + cell + gap, t, r, t + cell, dp(2), dp(2), paint);
+                canvas.drawRoundRect(l, t + cell + gap, l + cell, b, dp(2), dp(2), paint);
+                canvas.drawRoundRect(l + cell + gap, t + cell + gap, r, b, dp(2), dp(2), paint);
+            } else if (type == 2) { // 客服：耳机
+                rect.set(w * .19f, h * .16f, w * .81f, h * .82f);
+                canvas.drawArc(rect, 180, 180, false, paint);
+                canvas.drawRoundRect(w * .12f, h * .48f, w * .29f, h * .76f, dp(3), dp(3), paint);
+                canvas.drawRoundRect(w * .71f, h * .48f, w * .88f, h * .76f, dp(3), dp(3), paint);
+                path.moveTo(w * .80f, h * .75f);
+                path.quadTo(w * .78f, h * .91f, w * .58f, h * .91f);
+                canvas.drawPath(path, paint);
+            } else { // 用户中心：头像与肩部
+                canvas.drawCircle(cx, h * .32f, w * .17f, paint);
+                rect.set(w * .19f, h * .54f, w * .81f, h * 1.02f);
+                canvas.drawArc(rect, 180, 180, false, paint);
+            }
+        }
     }
 
     // 底部客服角标复用现有客服未读数接口
