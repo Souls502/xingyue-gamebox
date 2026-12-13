@@ -216,7 +216,12 @@ public class UserCenterPage {
 
                 addMenu(row2, "💬", "联系客服",
             "在线咨询客服", () ->
-                CustomerServicePage.open(activity, auth));
+                {
+                    if (supportUnreadBadge != null) {
+                        supportUnreadBadge.setVisibility(View.GONE);
+                    }
+                    CustomerServicePage.open(activity, auth);
+                });
 
         addMenu(row2, "⭐", "我的收藏",
             "管理收藏游戏", () -> showFavorites());
