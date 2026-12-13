@@ -120,7 +120,7 @@ public class UserCenterPage {
 
         // 使用主页面的全局底部导航
         ((MainActivity) activity).showPageWithBottomNav(
-            scroll, 2
+            scroll, 3
         );
 
         // 顶部品牌区域
@@ -295,7 +295,7 @@ public class UserCenterPage {
         itemsParams.topMargin = dp(18);
         root.addView(items, itemsParams);
 
-        main.showPageWithBottomNav(scroll, 2);
+        main.showPageWithBottomNav(scroll, 3);
         loadFavorites(items);
     }
 
