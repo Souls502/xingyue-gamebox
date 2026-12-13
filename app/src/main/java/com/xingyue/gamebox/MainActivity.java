@@ -2189,6 +2189,7 @@ void showAnnouncementDetail(
 protected void onActivityResult(
         int requestCode, int resultCode, Intent data) {
     super.onActivityResult(requestCode, resultCode, data);
+    CustomerServicePage.onActivityResult(this, requestCode, resultCode, data);
 
     if (requestCode == 7301 &&
             resultCode == RESULT_OK &&
